@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escalation Email Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F5F0E8;
+    --ink: #1A1714;
+    --rust: #C84B2F;
+    --rust-dim: #8B3420;
+    --gold: #C9A84C;
+    --mid: #6B6460;
+    --border: #D4CFC9;
+    --surface: #EFEBE3;
+    --warning: #D97706;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    border-bottom: 2px solid var(--ink);
+    padding: 20px 48px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    background: var(--cream);
+    z-index: 100;
+  }
+
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  header span {
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--rust);
+    border: 1px solid var(--rust);
+    padding: 2px 8px;
+    border-radius: 2px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .tagline {
+    margin-left: auto;
+    font-size: 0.75rem;
+    color: var(--mid);
+    font-family: 'DM Mono', monospace;
+  }
+
+  main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: calc(100vh - 65px);
+  }
+
+  .panel {
+    padding: 40px 48px;
+  }
+
+  .panel-left {
+    border-right: 1px solid var(--border);
+  }
+
+  .panel-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--mid);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .field-group {
+    margin-bottom: 28px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.75rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--mid);
+    margin-bottom: 8px;
+    letter-spacing: 0.05em;
+  }
+
+  textarea, input, select {
+    width: 100%;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem;
+    color: var(--ink);
+    transition: border-color 0.15s;
+    outline: none;
+    resize: vertical;
+  }
+
+  textarea:focus, input:focus, select:focus {
+    border-color: var(--ink);
+  }
+
+  textarea#customerEmail {
+    min-height: 200px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
+  textarea#draftEmail {
+    min-height: 140px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
+  .mode-toggle {
+    display: flex;
+    gap: 0;
+    margin-bottom: 32px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .mode-toggle button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    background: white;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--mid);
+  }
+
+  .mode-toggle button.active {
+    background: var(--ink);
+    color: var(--cream);
+  }
+
+  .generate-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--rust);
+    color: white;
+    border: none;
+    border-radius: 3px;
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .generate-btn:hover { background: var(--rust-dim); }
+  .generate-btn:disabled { background: var(--mid); cursor: not-allowed; }
+
+  .generate-btn .spinner {
+    display: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto;
+  }
+
+  .generate-btn.loading span { display: none; }
+  .generate-btn.loading .spinner { display: block; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Output panel */
+  .output-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 400px;
+    text-align: center;
+    gap: 12px;
+    opacity: 0.4;
+  }
+
+  .output-empty .icon {
+    font-size: 3rem;
+    line-height: 1;
+  }
+
+  .output-empty p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mid);
+  }
+
+  .email-output {
+    display: none;
+  }
+
+  .email-output.visible {
+    display: block;
+    animation: fadeUp 0.4s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .output-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+
+  .badge-draft { background: var(--surface); color: var(--mid); border: 1px solid var(--border); }
+  .badge-refined { background: #D1FAE5; color: #065F46; border: 1px solid #6EE7B7; }
+
+  .subject-line {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--mid);
+    margin-bottom: 4px;
+  }
+
+  .subject-value {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem;
+    margin-bottom: 24px;
+    line-height: 1.3;
+  }
+
+  .email-body {
+    font-size: 0.875rem;
+    line-height: 1.8;
+    color: #2D2926;
+    white-space: pre-wrap;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .email-body p {
+    margin-bottom: 16px;
+  }
+
+  .warnings-box {
+    margin-top: 28px;
+    background: #FEF3C7;
+    border: 1px solid #FCD34D;
+    border-radius: 3px;
+    padding: 16px;
+  }
+
+  .warnings-box .warn-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--warning);
+    margin-bottom: 8px;
+  }
+
+  .warnings-box ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .warnings-box li {
+    font-size: 0.8rem;
+    color: #92400E;
+    display: flex;
+    gap: 8px;
+  }
+
+  .warnings-box li::before { content: "⚠"; }
+
+  .action-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .action-btn {
+    padding: 8px 20px;
+    border-radius: 3px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid var(--border);
+    background: white;
+    color: var(--ink);
+  }
+
+  .action-btn:hover { border-color: var(--ink); }
+
+  .action-btn.copy-btn {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: white;
+  }
+
+  .action-btn.copy-btn:hover { background: #333; }
+
+  .char-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--mid);
+    text-align: right;
+    margin-top: 4px;
+  }
+
+  .divider-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mid);
+    text-align: center;
+    margin: 20px 0;
+    position: relative;
+  }
+
+  .divider-label::before, .divider-label::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 40%;
+    height: 1px;
+    background: var(--border);
+  }
+  .divider-label::before { left: 0; }
+  .divider-label::after { right: 0; }
+
+  .optional-badge {
+    font-size: 0.6rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--mid);
+    background: var(--surface);
+    padding: 1px 6px;
+    border-radius: 2px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  #copyConfirm {
+    font-size: 0.65rem;
+    color: #059669;
+    font-family: 'DM Mono', monospace;
+    display: none;
+    margin-left: auto;
+    align-self: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Escalation</h1>
+  <span>Fintech PS</span>
+  <div class="tagline">Executive-ready email, every time</div>
+</header>
+
+<main>
+  <!-- LEFT: Input -->
+  <div class="panel panel-left">
+    <div class="panel-label">Input</div>
+
+    <div class="mode-toggle">
+      <button class="active" onclick="setMode('scratch')" id="btn-scratch">✦ Write from scratch</button>
+      <button onclick="setMode('refine')" id="btn-refine">✦ Refine my draft</button>
+    </div>
+
+    <div class="field-group">
+      <label>Customer escalation email <span class="optional-badge">paste in full</span></label>
+      <textarea id="customerEmail" placeholder="Paste the customer's escalation email here..."></textarea>
+    </div>
+
+    <div id="draft-section" style="display:none;">
+      <div class="divider-label">your draft</div>
+      <div class="field-group">
+        <label>Your draft reply <span class="optional-badge">will be refined, not replaced</span></label>
+        <textarea id="draftEmail" placeholder="Paste your rough draft here..."></textarea>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label>Resolution timeline <span class="optional-badge">optional</span></label>
+      <input type="text" id="timeline" placeholder="e.g. fix deployed by EOD Friday, or 'unknown'">
+    </div>
+
+    <div class="field-group">
+      <label>Steps already underway <span class="optional-badge">optional</span></label>
+      <input type="text" id="stepsUnderway" placeholder="e.g. eng team investigating root cause, rollback initiated">
+    </div>
+
+    <div class="field-group">
+      <label>Your next touchpoint commitment</label>
+      <input type="text" id="nextTouchpoint" placeholder="e.g. I will follow up by 9am tomorrow with a full status update">
+    </div>
+
+    <button class="generate-btn" id="generateBtn" onclick="generateEmail()">
+      <span>Generate Email →</span>
+      <div class="spinner"></div>
+    </button>
+  </div>
+
+  <!-- RIGHT: Output -->
+  <div class="panel panel-right">
+    <div class="panel-label">Output</div>
+
+    <div class="output-empty" id="emptyState">
+      <div class="icon">✉</div>
+      <p>Your executive-ready email will appear here</p>
+    </div>
+
+    <div class="email-output" id="emailOutput">
+      <div class="output-meta">
+        <span class="badge" id="modeBadge">From Scratch</span>
+        <span style="font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--mid);margin-left:auto;">
+          <span id="wordCount"></span> words
+        </span>
+      </div>
+
+      <div class="subject-line">Subject line</div>
+      <div class="subject-value" id="outputSubject"></div>
+
+      <div class="email-body" id="outputBody"></div>
+
+      <div class="warnings-box" id="warningsBox" style="display:none;">
+        <div class="warn-label">⚠ Risks flagged in your draft</div>
+        <ul id="warningsList"></ul>
+      </div>
+
+      <div class="action-row">
+        <button class="action-btn copy-btn" onclick="copyEmail()">Copy email</button>
+        <button class="action-btn" onclick="copySubject()">Copy subject</button>
+        <button class="action-btn" onclick="resetOutput()">Start over</button>
+        <span id="copyConfirm">Copied ✓</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+let currentMode = 'scratch';
+
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('btn-scratch').classList.toggle('active', mode === 'scratch');
+  document.getElementById('btn-refine').classList.toggle('active', mode === 'refine');
+  document.getElementById('draft-section').style.display = mode === 'refine' ? 'block' : 'none';
+}
+
+async function generateEmail() {
+  const customerEmail = document.getElementById('customerEmail').value.trim();
+  if (!customerEmail) {
+    alert('Please paste the customer escalation email first.');
+    return;
+  }
+
+  const btn = document.getElementById('generateBtn');
+  btn.classList.add('loading');
+  btn.disabled = true;
+
+  const draft = document.getElementById('draftEmail').value.trim();
+  const timeline = document.getElementById('timeline').value.trim();
+  const steps = document.getElementById('stepsUnderway').value.trim();
+  const nextTouch = document.getElementById('nextTouchpoint').value.trim();
+
+  const systemPrompt = `You are an expert at writing executive escalation email replies for fintech professional services. Your replies are always directed at C-suite, VP, or Director level stakeholders.
+
+STRICT RULES:
+- Maximum 3 paragraphs
+- Paragraph 1: Acknowledge & empathise — name the issue directly, validate business impact, warm but not grovelling
+- Paragraph 2: Status & action — state known timeline clearly, or say team is actively prioritising and will provide ETA; include concrete steps underway; NO vague reassurances
+- Paragraph 3: Ownership & next step — reaffirm personal ownership, state the next touchpoint, close with confidence not desperation
+- NO corporate filler: never use "As per my last email", "Please be advised", "Hope this finds you well", or similar
+- Never admit liability or fault explicitly
+- Never promise timelines unless provided
+- Never speculate on root cause unless confirmed
+- Always detail-rich; executives appreciate substance
+
+If refining a draft, flag any risky commitments or admissions found in the draft as a JSON "warnings" array.
+
+RESPONSE FORMAT (JSON only, no markdown):
+{
+  "subject": "RE: [concise descriptive subject]",
+  "paragraph1": "...",
+  "paragraph2": "...",
+  "paragraph3": "...",
+  "warnings": ["..."] // only if refining a draft and issues found, else empty array
+}`;
+
+  let userPrompt = '';
+
+  if (currentMode === 'scratch') {
+    userPrompt = `Write an executive-ready reply to this customer escalation email.\n\nCUSTOMER EMAIL:\n${customerEmail}`;
+  } else {
+    userPrompt = `Refine my draft reply to this customer escalation email. Elevate it while preserving my key points. Flag any risky commitments or admissions.\n\nCUSTOMER EMAIL:\n${customerEmail}\n\nMY DRAFT:\n${draft || '(no draft provided — write from scratch instead)'}`;
+  }
+
+  if (timeline) userPrompt += `\n\nRESOLUTION TIMELINE: ${timeline}`;
+  if (steps) userPrompt += `\nSTEPS ALREADY UNDERWAY: ${steps}`;
+  if (nextTouch) userPrompt += `\nNEXT TOUCHPOINT COMMITMENT: ${nextTouch}`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }]
+      })
+    });
+
+    const data = await response.json();
+    const raw = data.content[0].text;
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+
+    renderOutput(parsed);
+  } catch (err) {
+    alert('Something went wrong generating the email. Please try again.');
+    console.error(err);
+  }
+
+  btn.classList.remove('loading');
+  btn.disabled = false;
+}
+
+function renderOutput(parsed) {
+  document.getElementById('emptyState').style.display = 'none';
+
+  const output = document.getElementById('emailOutput');
+  output.classList.add('visible');
+
+  document.getElementById('outputSubject').textContent = parsed.subject;
+
+  const body = [parsed.paragraph1, parsed.paragraph2, parsed.paragraph3].join('\n\n');
+  document.getElementById('outputBody').textContent = body;
+
+  const wordCount = body.split(/\s+/).filter(Boolean).length;
+  document.getElementById('wordCount').textContent = wordCount;
+
+  const badge = document.getElementById('modeBadge');
+  if (currentMode === 'scratch') {
+    badge.textContent = 'Written from scratch';
+    badge.className = 'badge badge-draft';
+  } else {
+    badge.textContent = 'Refined draft';
+    badge.className = 'badge badge-refined';
+  }
+
+  const warningsBox = document.getElementById('warningsBox');
+  const warningsList = document.getElementById('warningsList');
+
+  if (parsed.warnings && parsed.warnings.length > 0) {
+    warningsList.innerHTML = '';
+    parsed.warnings.forEach(w => {
+      const li = document.createElement('li');
+      li.textContent = w;
+      warningsList.appendChild(li);
+    });
+    warningsBox.style.display = 'block';
+  } else {
+    warningsBox.style.display = 'none';
+  }
+}
+
+function copyEmail() {
+  const subject = document.getElementById('outputSubject').textContent;
+  const body = document.getElementById('outputBody').textContent;
+  const full = `Subject: ${subject}\n\n${body}`;
+  navigator.clipboard.writeText(full);
+  showCopied();
+}
+
+function copySubject() {
+  navigator.clipboard.writeText(document.getElementById('outputSubject').textContent);
+  showCopied();
+}
+
+function showCopied() {
+  const el = document.getElementById('copyConfirm');
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 2000);
+}
+
+function resetOutput() {
+  document.getElementById('emailOutput').classList.remove('visible');
+  document.getElementById('emptyState').style.display = 'flex';
+  document.getElementById('customerEmail').value = '';
+  document.getElementById('draftEmail').value = '';
+  document.getElementById('timeline').value = '';
+  document.getElementById('stepsUnderway').value = '';
+  document.getElementById('nextTouchpoint').value = '';
+}
+</script>
+</body>
+</html>
